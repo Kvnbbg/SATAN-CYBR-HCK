@@ -16,10 +16,11 @@
   - **Port scan** — TCP connect scan of ~20 common service ports.
   - **Timing side-channel** — measures response-time mean/stddev to flag input-dependent timing.
   - **WAF coverage test** (`--waf-test`) — sends benign probe strings (SQLi/XSS/traversal/SSTI/Log4Shell markers) in a query parameter and reports which the WAF blocks vs. passes, to gauge rule coverage.
+- **[EXODUS](scanner/exodus.php)** — a web privacy scanner / "anti-mouchard" (PHP). Fetches a page and audits its privacy footprint: third-party resources, known trackers (analytics/ads/fingerprinting), cookies (Secure/HttpOnly/SameSite + tracking heuristics), and 1×1 tracking pixels / beacons. Prints a readable report with a privacy score, or machine-readable JSON with `--json`.
 
 > **Authorized testing only.** These tools send live DNS, TCP, and HTTP requests. Only run them against systems you own or have explicit written permission to test.
 
-### Build & run
+### Build & run (Rust tools)
 
 ```bash
 cd biochimera
@@ -32,6 +33,24 @@ cargo run --release --bin biochimera -- https://target.example/admin
 cargo run --release --bin reconstruction -- https://target.example
 # useful flags: --no-ports  --no-subs  --timing-samples <n>  --waf-test  --param <name>
 ```
+
+### Run EXODUS (web privacy scanner)
+
+Requires PHP 8+ with the `curl` and `dom` extensions (no Composer dependencies).
+
+```bash
+php scanner/exodus.php https://techandstream.com
+
+# JSON output (for pipelines / dashboards)
+php scanner/exodus.php https://techandstream.com --json
+
+# other flags
+#   --timeout <seconds>   request timeout (default 15)
+#   --no-color            plain output
+#   --ua "<string>"       custom User-Agent
+```
+
+The scan reports a **privacy score (0–100, grade A–F)**, every detected tracker with its vendor name, all third-party hosts, cookies with their flags, and any tracking pixels/beacons. Run it against **techandstream.com** (or any site you own) to see its third-party and tracking footprint.
 
 Or use the interactive installer:
 

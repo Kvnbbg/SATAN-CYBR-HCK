@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# install.sh — interactive menu for the SATAN-CYBR-HCK Rust tooling.
+# install.sh — interactive menu for the SATAN-CYBR-HCK tooling.
 # Authorized testing only: run the tools against systems you own or may test.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CRATE="$ROOT/biochimera"
+SCANNER="$ROOT/scanner/exodus.php"
 
 have() { command -v "$1" >/dev/null 2>&1; }
 
@@ -15,6 +16,14 @@ check_rust() {
     return 1
   fi
   echo "[*] cargo: $(cargo --version)"
+}
+
+check_php() {
+  if ! have php; then
+    echo "[!] php not found. Install PHP 8+ (with curl + dom) to run EXODUS."
+    return 1
+  fi
+  echo "[*] php: $(php -v | head -1)"
 }
 
 build_all() {
@@ -38,6 +47,13 @@ run_reconstruction() {
   ( cd "$CRATE" && cargo run --release --bin reconstruction -- "$tgt" )
 }
 
+run_exodus() {
+  check_php || return 1
+  read -r -p "Target URL to scan [https://techandstream.com]: " url
+  url="${url:-https://techandstream.com}"
+  php "$SCANNER" "$url"
+}
+
 install_bins() {
   build_all || return 1
   local dest="${1:-$HOME/.local/bin}"
@@ -57,7 +73,8 @@ menu() {
   2) Build all tools (release)
   3) Run biochimera (403-bypass tester)
   4) Run reconstruction (DNS/proxy/firewall)
-  5) Install binaries to ~/.local/bin
+  5) Run EXODUS (web privacy scanner, PHP)
+  6) Install binaries to ~/.local/bin
   q) Quit
 =============================================
 MENU
@@ -71,7 +88,8 @@ while true; do
     2) build_all || true ;;
     3) run_biochimera || true ;;
     4) run_reconstruction || true ;;
-    5) install_bins || true ;;
+    5) run_exodus || true ;;
+    6) install_bins || true ;;
     q|Q) echo "Bye."; exit 0 ;;
     *) echo "[!] Unknown option: ${choice:-}" ;;
   esac
