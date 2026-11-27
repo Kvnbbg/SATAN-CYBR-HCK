@@ -57,3 +57,31 @@ Or use the interactive installer:
 ```bash
 ./install.sh
 ```
+
+### Auto-scan: HTTP API & MCP server
+
+Two wrappers let other services and agents run the scan automatically (both require PHP 8+):
+
+**HTTP API** — `scanner/exodus_api.php`
+
+```bash
+php -S 127.0.0.1:8787 scanner/exodus_api.php
+curl "http://127.0.0.1:8787/scan?url=https://techandstream.com"
+curl -X POST http://127.0.0.1:8787/scan -d '{"url":"https://techandstream.com"}'
+```
+
+Endpoints: `GET /health`, `GET /scan?url=...`, `POST /scan` (JSON body). Returns the EXODUS JSON report. Set `EXODUS_API_TOKEN` to require a token (`?token=` or `X-Exodus-Token` header) and `EXODUS_DEFAULT_URL` to set the default target.
+
+**MCP server** — `scanner/exodus_mcp.php` (JSON-RPC 2.0 over stdio)
+
+```bash
+php scanner/exodus_mcp.php
+```
+
+Register it with any MCP client:
+
+```json
+{ "command": "php", "args": ["/abs/path/scanner/exodus_mcp.php"] }
+```
+
+It exposes one tool, `scan_privacy(url)`, so an agent can audit a site on demand and get the structured privacy report back.
